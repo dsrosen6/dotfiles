@@ -1,53 +1,78 @@
-# Oh My Zsh Settings
-export ZSH="$HOME/.oh-my-zsh"
-zstyle ':omz:update' mode disabled
-if [[ "$(uname -n)" == "danny-devbox" ]]; then
-    ZSH_THEME="clean"
-else
-    ZSH_THEME="robbyrussell"
-fi
+# ── Environment / PATH ─────────────────────────
+export PATH="$HOME/.local/bin:$PATH"
 
-plugins=(
-    git
-    zsh-autosuggestions
-    zsh-syntax-highlighting
-    zsh-vi-mode
-    vscode)
-
-ZSH_AUTOSUGGEST_STRATEGY=(
-    completion
-    history
-)
-
-source $ZSH/oh-my-zsh.sh
-
-# Get environmental variables from ~/.env_vars if it exists (in order to keep separate env variables per computer)
+# Per-machine env vars (kept out of dotfiles)
 if [ -f ~/.env_vars ]; then
     source ~/.env_vars
 fi
 
-# Universal Aliases / Env Vars
-# set editor to nvim if present - used for sudoedit
+# Set editor to nvim if present - used for sudoedit
 if command -v nvim >/dev/null 2>&1; then
     export EDITOR=nvim
 fi
 
+# Go
+if [ -d /usr/local/go ]; then
+    export PATH="$PATH:/usr/local/go/bin:$HOME/go/bin"
+fi
+
+# ── Plugin config ──────────────────────────────
+ZSH_AUTOSUGGEST_STRATEGY=(
+    completion
+    history
+)
+export ZVM_VI_EDITOR=nvim
+
+# ── Completions ────────────────────────────────
+# Must be set before OMZ, which runs compinit
+fpath=(~/.docker/completions ~/.zsh/completions $fpath)
+
+# ── Oh My Zsh ──────────────────────────────────
+export ZSH="$HOME/.oh-my-zsh"
+zstyle ':omz:update' mode disabled
+ZSH_THEME="robbyrussell"
+
+plugins=(git zsh-autosuggestions zsh-vi-mode vscode zsh-syntax-highlighting)
+
+source $ZSH/oh-my-zsh.sh
+
+# ── Aliases ────────────────────────────────────
 alias lg="lazygit"
 alias n="nvim"
 alias t="tmux"
 alias y="yazi"
 
-# Go Env Vars
-if [ -d /usr/local/go ]; then
-    export PATH="$PATH:/usr/local/go/bin"
-    export PATH="$PATH:$(go env GOPATH)/bin"
-fi
+# ── Functions ──────────────────────────────────
+# mcd <zoxide-query> <new-dir>
+# Resolve a dir with zoxide, create <new-dir> inside it, and cd there
+mcd() {
+    if ! command -v zoxide >/dev/null 2>&1; then
+        echo "mcd: zoxide not found" >&2
+        return 1
+    fi
 
-export PATH=$HOME/.local/bin:$PATH
-export ZVM_VI_EDITOR=nvim
+    if [ "$#" -ne 2 ]; then
+        echo "usage: mcd <zoxide-query> <new-dir>" >&2
+        return 2
+    fi
 
-# Completions
-fpath=(~/.docker/completions ~/.zsh/completions $fpath)
-autoload -U compinit && compinit
+    local base target
+    base=$(zoxide query -- "$1") || {
+        echo "mcd: no zoxide match for '$1'" >&2
+        return 1
+    }
 
+    target="$base/$2"
+    if [ -d "$target" ]; then
+        echo "mcd: '$target' already exists"
+    else
+        mkdir -p -- "$target" || return
+    fi
+
+    cd "$target"
+}
+
+# ── Tool init (keep last) ──────────────────────
+# Only use cd for zoxide if in an interactive shell,
+# otherwise it causes issues in claude code sessions
 [[ -o interactive ]] && eval "$(zoxide init zsh --cmd cd)"
