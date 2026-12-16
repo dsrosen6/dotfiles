@@ -42,6 +42,9 @@ rex.bind("alt+c", "client.tab.new")
 rex.bind("alt+p", "client.tab.previous")
 rex.bind("alt+n", "client.tab.next")
 
+-- Sidebar
+rex.bind("cmd+b", "client.sidebar.toggle")
+
 -- Focus panes. Unlike the tmux originals, these do not check for vim first,
 -- so vim never receives alt+h/j/k/l.
 rex.bind("alt+h", "pane.focus", { direction = "left" })
