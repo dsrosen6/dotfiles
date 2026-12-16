@@ -41,6 +41,7 @@ alias lg="lazygit"
 alias n="nvim"
 alias t="tmux"
 alias y="yazi"
+alias ccstatusline="npx -y ccstatusline@latest"
 
 # ── Functions ──────────────────────────────────
 # mcd <zoxide-query> <new-dir>
