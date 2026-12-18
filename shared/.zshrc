@@ -29,7 +29,7 @@ fpath=(~/.docker/completions ~/.zsh/completions $fpath)
 
 # ── Oh My Zsh ──────────────────────────────────
 export ZSH="$HOME/.oh-my-zsh"
-zstyle ':omz:update' mode disabled
+zstyle ':omz:update' mode reminder
 ZSH_THEME="robbyrussell"
 
 plugins=(git zsh-autosuggestions zsh-vi-mode vscode zsh-syntax-highlighting)
@@ -71,6 +71,33 @@ mcd() {
     fi
 
     cd "$target"
+}
+
+# omz-up: update Oh My Zsh, then every git-based custom plugin
+omz-up() {
+    # 1. Oh My Zsh itself (also covers built-in plugins like git, vscode)
+    echo "==> oh-my-zsh"
+    ZSH="$ZSH" command zsh -f "$ZSH/tools/upgrade.sh" -v minimal || echo "   update failed"
+
+    # 2. Each custom plugin that is its own git repo
+    local dir name before after
+    for dir in "${ZSH_CUSTOM:-$ZSH/custom}"/plugins/*(/N); do
+        [[ -d "$dir/.git" ]] || continue
+        name=${dir:t}
+        before=$(git -C "$dir" rev-parse --short HEAD)
+        if git -C "$dir" pull --ff-only -q 2>/dev/null; then
+            after=$(git -C "$dir" rev-parse --short HEAD)
+            if [[ $before == $after ]]; then
+                echo "==> $name: up to date"
+            else
+                echo "==> $name: $before -> $after"
+            fi
+        else
+            echo "==> $name: pull failed (local changes or diverged), skipped"
+        fi
+    done
+
+    echo "Done. Run 'exec zsh' to load the updates."
 }
 
 # ── Tool init (keep last) ──────────────────────
