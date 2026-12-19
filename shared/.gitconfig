@@ -7,3 +7,5 @@
 
 [pull]
     rebase = true
+[url "git@github.com:dsrosen6/"]
+	insteadOf = https://github.com/dsrosen6/
