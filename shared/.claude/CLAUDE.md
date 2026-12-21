@@ -1,0 +1,1 @@
+In anything other people could read (issues, PRs, docs, commit messages, code comments), call me "the maintainer" and never include my name, username, email or home directory path, even if git config, file paths or existing text show them. Use repo-relative paths or `~` instead. When you're only talking to me, full paths are fine.
