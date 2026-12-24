@@ -89,3 +89,38 @@ rex.action{
   end,
 }
 rex.bind("alt+g", "lazygit")
+
+-- New named session: Cmd+Shift+N asks for a name, then opens a session in the
+-- focused pane's directory. A blank name lets Rex pick a random one. This
+-- replaces the default shortcut for New Window (client.window.new).
+rex.action{
+  name  = "new_named_session",
+  title = "New Named Session…",
+  run   = function(ctx, args)
+    local name, why, detail = rex.ui.input{
+      title       = "New session",
+      placeholder = "Name (blank for random)",
+      confirm     = "Create session",
+    }
+    if name == nil then
+      if why == "cancelled" or why == "timeout" then return end
+      error("couldn't ask for a session name: " .. (detail or why), 0)
+    end
+    name = name:match("^%s*(.-)%s*$")
+
+    local s, err = rex.call("session.create", {
+      label = name ~= "" and name or nil,
+      initial_windows = {
+        {
+          layout = rex.layout.block{
+            flavor  = "com.superlogical.terminal.shell",
+            options = { cwd = focused_dir(ctx) },
+          },
+        },
+      },
+    })
+    if err ~= nil then error(err, 0) end
+    rex.client.queue("session.select", { session_id = s.session_id })
+  end,
+}
+rex.bind("shift+cmd+n", "new_named_session")
